@@ -1,0 +1,22 @@
+Parameter,Symbol,Value,Unit,Description,AppliesTo
+variance_base,sigma_obs_sq,152.17,K^2,Observation error variance,All
+process_noise,Q,0.015,K^2,Process-noise variance (DTC model trust),All
+fire_threshold,DeltaT_fire,25.0,K,Fire detection threshold above background,All
+innovation_gain,k_fire,13.1,,Innovation gate sigma multiplier,All
+consensus_threshold,eps_consensus,28.7,K,Sensor consensus gate,All
+trim_percentage,trimPerc,0.28,,Trimmed-mean percentage for GK2A/SLSTR,All
+deltaT_day,Delta_day,89.0,K,Daytime DTC exceedance limit,All
+deltaT_night,Delta_night,50.52,K,Nighttime DTC exceedance limit,All
+weight_cap_him,w_him,0.25,,Himawari-9 AHI weight cap,All
+weight_cap_gk2a,w_gk2a,0.25,,GeoKompsat-2A AMI weight cap,All
+weight_cap_s7,w_s7,0.50,,Sentinel-3 SLSTR weight cap,All
+H_sys,H_sys,0.4,,System-noise mapping factor,KF
+noise_scale,noiseScale,1.4,,EnKF observation noise scale,EnKF
+cov_inflation,covInfl,1.5,,EnKF covariance inflation factor,EnKF
+ensemble_size,N_ens,51,,EnKF ensemble members,EnKF
+step_size,stepSize,0.00018,,4D-Var gradient descent step size,4DVar
+window_length,Nw,2,,4D-Var assimilation window (epochs),4DVar
+Q_base,Q_base,0.015,K^2,4D-Var model-error variance,4DVar
+max_iterations,maxIters,100,,4D-Var gradient descent iterations,4DVar
+particle_count,Np,51,,SIR particle count,SIR
+process_noise_std,processNoiseStd,0.1225,K,SIR process noise std (sqrt of Q),SIR
