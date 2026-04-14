@@ -1,12 +1,12 @@
-# Benchmarking Multi-Sensor Data Assimilation Methods for Satellite Fire Detection
+# Fusing Multi-Sensor Brightness Temperatures with Spatio-Temporal-Spectral Weighting and Data Assimilation
 
 [![MATLAB](https://img.shields.io/badge/MATLAB-R2023b%2B-blue.svg)](https://www.mathworks.com/)
 
 Companion code for:
 
-> **Benchmarking Multi-Sensor Data Assimilation Methods for Satellite Fire Detection**
-> Chulund Trihantoro, Karin J. Reinke, Simon D. Jones
-> *Computers & Geosciences* (2026)
+> **Fusing Multi-Sensor Brightness Temperatures with Spatio-Temporal-Spectral Weighting and Data Assimilation**
+> Nur Trihantoro, Karin J. Reinke, Simon D. Jones
+> *under review* (2026)
 
 This repository provides MATLAB implementations of four data-assimilation methods and a DTC baseline for fusing multi-sensor mid-infrared (MIR) brightness temperatures into a background temperature estimate used for active-fire detection. Two example sites are included so that results can be reproduced without downloading the full dataset.
 
@@ -216,10 +216,10 @@ If plotting is enabled, two PNG figures are also saved: `timeseries_{method}.png
 If you use this code in your research, please cite:
 
 ```bibtex
-@article{trihantoro2026benchmarking,
-  title   = {Benchmarking Multi-Sensor Data Assimilation Methods for Satellite Fire Detection},
-  author  = {Trihantoro, Chulund and Reinke, Karin J. and Jones, Simon D.},
-  journal = {Computers \& Geosciences},
+@article{trihantoro2026,
+  title   = {Fusing Multi-Sensor Brightness Temperatures with Spatio-Temporal-Spectral Weighting and Data Assimilation},
+  author  = {Trihantoro, Nur and Reinke, Karin J. and Jones, Simon D.},
+  journal = {Under - Review},
   year    = {2026}
 }
 ```
