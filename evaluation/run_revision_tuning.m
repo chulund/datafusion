@@ -37,6 +37,10 @@ siteIds = S.train_site_ids(:);
 ftDir = P.ftDir;
 keep = arrayfun(@(s) isfile(fullfile(ftDir, sprintf('site_%04d.mat', s))), siteIds);
 siteIds = siteIds(keep);
+if ~all(keep)
+    warning('Only %d of %d training sites have a site file in %s; the paper used all of them.', ...
+        sum(keep), numel(keep), ftDir);
+end
 if isfinite(subsetN), siteIds = siteIds(1:subsetN); end
 fprintf('%d training sites\n', numel(siteIds));
 

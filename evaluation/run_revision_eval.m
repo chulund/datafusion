@@ -51,6 +51,10 @@ bdc = build_burn_dates(P.baFile);
 ftDir = P.ftDir;
 keep = arrayfun(@(s) isfile(fullfile(ftDir, sprintf('site_%04d.mat', s))), siteIds);
 siteIds = siteIds(keep);
+if ~all(keep)
+    warning('Only %d of %d validation sites have a site file in %s; the paper used all of them.', ...
+        sum(keep), numel(keep), ftDir);
+end
 subsetN = str2double(env_or('DF_SUBSET', 'Inf'));
 if isfinite(subsetN), siteIds = siteIds(1:subsetN); end
 nSites = numel(siteIds);

@@ -88,7 +88,15 @@ To run another site, build these files from the sources below and pass the folde
 | MCD64A1 Collection 6.1 | [10.5067/MODIS/MCD64A1.061](https://doi.org/10.5067/MODIS/MCD64A1.061) |
 | VNP64A1 Version 2 | [10.5067/VIIRS/VNP64A1.002](https://doi.org/10.5067/VIIRS/VNP64A1.002) |
 
-The satellite data remain under the licences of their providers.
+The fire flag `HimFMA` marks BRIGHT active-fire detections (Engel et al., 2021) confirmed by MCD64A1 or VNP64A1.
+The DTC forecast comes from the TRI model of Trihantoro et al. (2025), whose code is not part of this repository.
+
+### Licences of the example data
+
+The MIT licence covers the code only. The example input files are extracts of the data above and keep the terms
+of their sources: the Bureau of Meteorology licences given at the two DOIs, the data policy of the National
+Meteorological Satellite Center (KMA) for AMI, and the Copernicus Sentinel data terms for SLSTR. The SLSTR
+values contain modified Copernicus Sentinel data [2023].
 
 ## Reproducing the evaluation
 
@@ -98,8 +106,10 @@ build_ft_sites        % one file per site folder in ft_sites/ (default: the exam
 run_revision_eval     % main run: five methods, ten seeds for EnKF and SIR
 ```
 
-`run_revision_eval` uses every validation site that has a file in `ft_sites/`. With the two example sites it
-evaluates site 7; the numbers in the paper need the input data of all 76 validation sites. The sensitivity runs
+With the two example sites these commands run as a demonstration: `run_revision_eval` evaluates site 7 only and
+prints a warning. The numbers in the paper need the input files of all 254 sites, which are not distributed
+here. To repeat the study, prepare the four CSV files of each site from the sources above, with one folder per
+site whose name ends in the site id, and run `build_ft_sites(siteDirs)` with the list of folders. The sensitivity runs
 use the environment variables described in the script header (`DF_N`, `DF_NW`, `DF_COVINFL`, `DF_AHI_ONLY`).
 `run_revision_tuning` repeats the tuning on the 178 training sites, and `run_revision_timing` the runtime
 measurement.
