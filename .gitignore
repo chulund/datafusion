@@ -14,3 +14,6 @@ output/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Per-site FusionTable files (built by build_ft_sites)
+ft_sites/

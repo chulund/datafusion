@@ -1,0 +1,11 @@
+site,method,rmse_fit_ahi,detections
+example_site_0007,KF,4.60202219885291,0
+example_site_0007,EnKF,4.6514700357809,0
+example_site_0007,SIR,4.34672191903081,0
+example_site_0007,4DVar,4.61196567805339,0
+example_site_0007,DTC,5.29195735865448,0
+example_site_0618,KF,3.32644182386483,70
+example_site_0618,EnKF,3.40114453618606,70
+example_site_0618,SIR,2.77602246758717,64
+example_site_0618,4DVar,3.41220435368082,71
+example_site_0618,DTC,6.94310283681642,139

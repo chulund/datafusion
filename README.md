@@ -1,229 +1,132 @@
-# Fusing Multi-Sensor Brightness Temperatures with Spatio-Temporal-Spectral Weighting and Data Assimilation
+# Multi-sensor brightness temperature fusion with STS weighting and data assimilation
 
-[![MATLAB](https://img.shields.io/badge/MATLAB-R2023b%2B-blue.svg)](https://www.mathworks.com/)
+MATLAB code for:
 
-Companion code for:
+> N. F. Trihantoro, K. J. Reinke, S. D. Jones. *Multi-Sensor Brightness Temperature Fusion for Satellite
+> Wildfire Monitoring via Spatio-Temporal-Spectral Weighting and Data Assimilation.* Under review (2026).
 
-> **Fusing Multi-Sensor Brightness Temperatures with Spatio-Temporal-Spectral Weighting and Data Assimilation**
-> Nur Trihantoro, Karin J. Reinke, Simon D. Jones
-> *under review* (2026)
+The code estimates a continuous mid-infrared background brightness temperature (BT) for each Himawari-9 AHI
+pixel from AHI, GEO-KOMPSAT-2A AMI and Sentinel-3 SLSTR observations. It contains four data-assimilation
+methods, a forecast-only baseline, and the tuning and evaluation scripts used in the paper.
 
-This repository provides MATLAB implementations of four data-assimilation methods and a DTC baseline for fusing multi-sensor mid-infrared (MIR) brightness temperatures into a background temperature estimate used for active-fire detection. Two example sites are included so that results can be reproduced without downloading the full dataset.
+| Method | Implementation |
+|---|---|
+| KF | Kalman Filter |
+| EnKF | Ensemble Kalman Filter, 51 members, perturbed observations, multiplicative inflation |
+| 4D-Var | Weak-constraint 4D-Var, two-epoch windows, exact solution of the quadratic cost |
+| SIR | Sequential Importance Resampling particle filter, 51 particles, systematic resampling |
+| DTC | Diurnal Temperature Cycle forecast without assimilation |
 
----
+Version 2.0.0 matches the revised manuscript. Version 1.0.0 is the code of the first submission; see
+[CHANGELOG.md](CHANGELOG.md).
 
-## Methods
+## Quick start
 
-| Method | Description |
-|--------|-------------|
-| **KF** | Standard Kalman Filter with STS weighting |
-| **EnKF** | Ensemble Kalman Filter (51 members) |
-| **4D-Var** | Weak-constraint 4D-Variational assimilation (gradient descent) |
-| **SIR** | Sequential Importance Resampling particle filter (51 particles) |
-| **DTC** | Diurnal Temperature Cycle baseline (no assimilation) |
-
-All methods share:
-- **Spatio-Temporal-Spectral (STS) weighting**: observation error variance is modulated by Gaussian PSF distance weight, spectral proximity to AHI Band 7 (3.8853 μm), and linear temporal decay (12-hour half-life).
-- **Fire-robustness gates**: consensus threshold, DTC exceedance (day/night), innovation gate, and trimmed-mean screening.
-- **DTC ratio forecast model**: `x_k = (DTC(k)/DTC(k-1)) × x_{k-1}`
-
-## Sensors
-
-| Sensor | Band | Centre λ (μm) | GSD (km) | Cadence |
-|--------|------|---------------|----------|---------|
-| Himawari-9 AHI | Band 7 | 3.8853 | 2 | 10 min |
-| GeoKompsat-2A AMI | Band 7 | 3.83 | 2 | 10 min |
-| Sentinel-3 SLSTR | S7 | 3.74 | 1 | ~daily |
-
-## Data Sources
-
-| Dataset | Reference |
-|---------|-----------|
-| Himawari-9 AHI L1B | Bureau of Meteorology (2021). DOI: [10.25914/61A609F9E7FFA](https://doi.org/10.25914/61A609F9E7FFA) |
-| Himawari-9 Derived Products | Bureau of Meteorology (2022). DOI: [10.25914/5QRS-QB54](https://dx.doi.org/10.25914/5QRS-QB54) |
-| Sentinel-3 SLSTR | AWS Open Data Registry. [sentinel-3](https://registry.opendata.aws/sentinel-3) |
-| GeoKompsat-2A AMI | KMA Data Service Center. [datasvc.nmsc.kma.go.kr](https://datasvc.nmsc.kma.go.kr/datasvc/html/data/listData.do) |
-| MODIS Burned Area (MCD64A1 C6.1) | Giglio et al. (2018). DOI: [10.5067/MODIS/MCD64A1.061](https://doi.org/10.5067/MODIS/MCD64A1.061) |
-
-All observations are level-1B radiances converted to brightness temperatures using sensor-specific calibrations. Cloud-masked and saturated pixels are excluded.
-
----
-
-## Repository Structure
-
-```
-datafusion/
-├── run_fusion.m                    # Unified interactive runner (start here)
-├── test_run.m                      # Non-interactive test (all 5 methods)
-├── load_site_data.m                # CSV → struct loader
-├── fillMissingDTC.m                # Two-pass DTC gap filling
-├── datafusion_KF_STS.m             # Standard Kalman Filter
-├── datafusion_EnKF_STS.m           # Ensemble Kalman Filter
-├── datafusion_4DVar_STS.m          # Weak-constraint 4D-Var
-├── datafusion_SIR_STS.m            # SIR Particle Filter
-├── datafusionfunction_distance2weight.m   # Gaussian PSF spatial weight
-├── datafusionfunction_spectral2weight.m   # Spectral proximity weight
-├── datafusionfunction_time2weight.m       # Temporal decay weight
-├── data/
-│   ├── optimised_parameters.csv    # Bayesian-optimised hyperparameters
-│   ├── example_site_0618/          # Burned site (paper Figures 3–5)
-│   │   ├── himawari9_B7_0618.csv
-│   │   ├── dtc_0618.csv
-│   │   ├── gk2a_AMI_0618.csv
-│   │   └── sentinel3_S7_0618.csv
-│   ├── example_site_0007/          # Unburned validation site
-│   │   ├── himawari9_B7_0007.csv
-│   │   ├── dtc_0007.csv
-│   │   ├── gk2a_AMI_0007.csv
-│   │   └── sentinel3_S7_0007.csv
-│   └── results/                    # Pre-computed results from full study
-│       ├── afba_agreement_metrics.csv
-│       ├── per_sensor_rmse.csv
-│       ├── sensitivity_particles_afba.csv
-│       ├── sensitivity_4dvar_nw_afba.csv
-│       ├── train_site_ids.csv
-│       └── validation_site_ids.csv
-└── output/                         # Generated outputs (gitignored)
-```
-
-### Input Data Format
-
-Each site directory contains four CSV files, one per sensor/data source. All CSVs share a `Time` column (`yyyy-MM-dd HH:mm:ss`).
-
-| File | Key columns | Description |
-|------|-------------|-------------|
-| `himawari9_B7_XXXX.csv` | `Time, HimMIR, HimRAW, Lat, Lon` | AHI Band 7 cloud-free BT (`HimMIR`) and all-weather BT (`HimRAW`) |
-| `dtc_XXXX.csv` | `Time, DtcMIR` | DTC model brightness temperature at the target pixel |
-| `gk2a_AMI_XXXX.csv` | `Time, GK2A_BT_1 … GK2A_BT_N, GK2A_dist_1 …, GK2A_lat_1 …, GK2A_lon_1 …` | AMI Band 7 BT for *N* nearby pixels with distances & coordinates |
-| `sentinel3_S7_XXXX.csv` | `Time, S7_BT_1 … S7_BT_N, S7_dist_1 …, S7_lat_1 …, S7_lon_1 …` | SLSTR S7 BT for *N* nearby pixels with distances & coordinates |
-
-To add your own site, create a directory `data/my_site/` with these four CSVs and select it via the runner.
-
----
-
-## Quick Start
-
-### Requirements
-
-- MATLAB R2023b or later
-- Mapping Toolbox (for `deg2km`)
-
-### Run Interactively
+Requirements: MATLAB R2023b or later with the Mapping Toolbox. Tuning and the multi-site evaluation also need
+the Parallel Computing Toolbox, and tuning needs the Statistics and Machine Learning Toolbox.
 
 ```matlab
->> cd datafusion
->> run_fusion
+test_run          % runs every method on both example sites and compares with stored values
+run_fusion        % asks for a site and a method, then writes a CSV file and a figure to output/
 ```
 
-The script prompts you to choose:
-1. **Site** — pick from available `example_site_*` directories or enter a custom path
-2. **Method** — KF, EnKF, 4D-Var, SIR, or DTC
-3. **Parameters** — use the paper's Bayesian-optimised values or enter custom ones
-4. **Random seed** — for reproducible Monte Carlo runs (EnKF & SIR)
-5. **Plotting** — generate time-series and residual figures
-6. **Output directory** — where to save CSV results and figures
-
-### Run Non-Interactively
-
-Set a `cfg` struct before calling the runner:
+Without prompts:
 
 ```matlab
-cfg.siteDir    = 'data/example_site_0618';
-cfg.method     = 'KF';        % 'KF', 'EnKF', '4DVar', 'SIR', 'DTC'
-cfg.useOptimal = true;         % true = paper params, false = custom
-cfg.fixedSeed  = 42;           % 0 = no fixed seed
-cfg.plotFigures = false;
-cfg.outputDir  = 'output';
+cfg = struct('siteDir', 'data/example_site_0618', 'method', 'KF', 'seed', 42, ...
+             'plotFigures', false, 'outputDir', 'output');
 run_fusion
 ```
 
-### Run All Methods (Test)
+`cfg.params` replaces tuned settings, for example `struct('covInfl', 1.5)` for the EnKF.
+
+## Contents
+
+| Path | Content |
+|---|---|
+| `run_fusion.m`, `test_run.m`, `setup_paths.m`, `load_site_data.m` | Entry points and the CSV reader |
+| `methods/` | The four methods, observation weights, quality control |
+| `evaluation/` | Settings (`revision_config.m`), tuning, evaluation on the validation sites, timing |
+| `data/example_site_0007`, `data/example_site_0618` | Input data of one unburned validation site and one burned training site |
+| `data/sites.csv` | The 254 sites: coordinates, training or validation set, burned or unburned |
+| `data/burn_dates.csv` | MCD64A1 (Collection 6.1) and VNP64A1 (Version 2) burn dates at these sites |
+| `data/tuned_parameters.csv`, `data/tuning/` | Tuned settings of each method, with the optimisation history |
+| `data/results/` | Result tables of the paper (below) |
+
+## How the observations are weighted
+
+Each sensor has a fixed cap (AHI 0.25, AMI 0.25, SLSTR 0.50). The caps of the sensors that pass the consensus
+test at an epoch are rescaled to sum to one, which gives the share of each sensor. The share is then divided
+among the pixels of that sensor in proportion to the Spatio-Temporal-Spectral (STS) weight, and the
+observation-error variance is the base variance divided by the final weight. In this configuration the spectral
+and temporal weights have one value per sensor and epoch, so they cancel in the normalisation, and the distance
+to the AHI pixel divides the share (Section 3.4 of the paper).
+
+## Input data
+
+Each site folder holds four CSV files on the same 10-minute time steps (`Time`, `yyyy-MM-dd HH:mm:ss`, UTC).
+
+| File | Columns |
+|---|---|
+| `himawari9_B7_XXXX.csv` | `HimMIR` (screened BT, K), `HimRAW` (all BT), `HimFMA` (BRIGHT fire flag confirmed by burned area), `HimCMA` (cloud mask, 0 = clear), `HimLat`, `HimLong` |
+| `dtc_XXXX.csv` | `DtcMIR_raw`, `DtcMIR_filled` (DTC forecast, K) |
+| `gk2a_AMI_XXXX.csv` | `MIR_pxN`, `Lat_pxN`, `Long_pxN` for each matched AMI pixel |
+| `sentinel3_S7_XXXX.csv` | `MIR_pxN`, `Lat_pxN`, `Long_pxN` for each matched SLSTR pixel, `TimeDiff_min` |
+
+The screening test against the DTC forecast has two limits, `deltaT_day` and `deltaT_night`. The code applies
+`deltaT_day` from 06:00 to 18:00 of the UTC time stamp and `deltaT_night` at other times. With local solar time
+instead, the detection counts on the 76 validation sites are the same (seed 1 for EnKF and SIR).
+
+To run another site, build these files from the sources below and pass the folder as `cfg.siteDir`.
+
+| Data | Source |
+|---|---|
+| Himawari-9 AHI band 7 | Bureau of Meteorology, [10.25914/61A609F9E7FFA](https://doi.org/10.25914/61A609F9E7FFA) |
+| AHI cloud mask | Bureau of Meteorology, [10.25914/5QRS-QB54](https://doi.org/10.25914/5QRS-QB54) |
+| GEO-KOMPSAT-2A AMI SW038 (Level 1B) and cloud mask (Level 2) | National Meteorological Satellite Center, Korea Meteorological Administration |
+| Sentinel-3A and 3B SLSTR SL_1_RBT, collection 004 | Copernicus Data Space Ecosystem |
+| MCD64A1 Collection 6.1 | [10.5067/MODIS/MCD64A1.061](https://doi.org/10.5067/MODIS/MCD64A1.061) |
+| VNP64A1 Version 2 | [10.5067/VIIRS/VNP64A1.002](https://doi.org/10.5067/VIIRS/VNP64A1.002) |
+
+The satellite data remain under the licences of their providers.
+
+## Reproducing the evaluation
 
 ```matlab
->> test_run
+setup_paths
+build_ft_sites        % one file per site folder in ft_sites/ (default: the example sites)
+run_revision_eval     % main run: five methods, ten seeds for EnKF and SIR
 ```
 
-This runs all five methods on site 0618 with optimised parameters and seed 42.
+`run_revision_eval` uses every validation site that has a file in `ft_sites/`. With the two example sites it
+evaluates site 7; the numbers in the paper need the input data of all 76 validation sites. The sensitivity runs
+use the environment variables described in the script header (`DF_N`, `DF_NW`, `DF_COVINFL`, `DF_AHI_ONLY`).
+`run_revision_tuning` repeats the tuning on the 178 training sites, and `run_revision_timing` the runtime
+measurement.
 
----
+The random seed of a run is `10000 * run + site_id` for EnKF and SIR, `50000 + site_id` for the withheld periods
+and `100000 + site_id` in tuning.
 
-## Optimised Hyperparameters
+## Results on the 76 validation sites
 
-All hyperparameters were tuned via Bayesian optimisation (see paper Section 3.4) to maximise the AF–BA agreement F1 score on 80 training sites.
+| Method | AF-BA F1 | RMSE against AHI (K) | RMSE, withheld periods (K) | Runtime per AHI scene (s) |
+|---|---|---|---|---|
+| KF | 0.864 | 4.09 | 4.14 | 14.2 |
+| EnKF | 0.861 ± 0.001 | 4.20 | 4.26 | 30.1 |
+| 4D-Var | 0.863 | 4.15 | 4.20 | 20.7 |
+| SIR | 0.842 ± 0.002 | 3.56 | 3.67 | 16.0 |
+| DTC only | 0.604 | 11.65 | 12.18 | 5.9 |
 
-| Parameter | Symbol | Value | Unit | Applies To |
-|-----------|--------|------:|------|------------|
-| Observation variance | σ²_obs | 152.17 | K² | All |
-| Process noise | Q | 0.015 | K² | All |
-| Fire threshold | ΔT_fire | 25.0 | K | All |
-| Innovation gain | k_fire | 13.1 | — | All |
-| Consensus gate | ε_consensus | 28.7 | K | All |
-| Trim percentage | trimPerc | 0.28 | — | All |
-| DTC day limit | Δ_day | 89.0 | K | All |
-| DTC night limit | Δ_night | 50.52 | K | All |
-| Himawari weight cap | w_him | 0.25 | — | All |
-| GK2A weight cap | w_gk2a | 0.25 | — | All |
-| SLSTR weight cap | w_s7 | 0.50 | — | All |
-| H_sys | H_sys | 0.4 | — | KF |
-| Noise scale | noiseScale | 1.4 | — | EnKF |
-| Covariance inflation | covInfl | 1.5 | — | EnKF |
-| Ensemble size | N_ens | 51 | — | EnKF |
-| Step size | α | 1.8×10⁻⁴ | — | 4D-Var |
-| Window length | N_w | 2 | epochs | 4D-Var |
-| Max iterations | maxIters | 100 | — | 4D-Var |
-| Particle count | N_p | 51 | — | SIR |
-| Process noise std | σ_process | 0.1225 | K | SIR |
+| File in `data/results/` | Content |
+|---|---|
+| `detection_main_by_run.csv` | Detection counts and scores of every run (Table 4) |
+| `section4_summary.csv` | RMSE, comparison with BRIGHT and residuals for the main, AHI-only and sensitivity runs (Tables 3, 5, S1, S2) |
+| `section4_sweep.csv` | Scores for thresholds from 5 to 40 K (Figure 4) |
+| `section4_sites.csv` | RMSE per site (Figure 2) |
+| `summary_revised_labelfree_lambda15.csv` | EnKF with inflation factor 1.5 (Section 4.3.3) |
+| `example_site_check.csv` | Expected output of `test_run` |
 
-These values are stored in [`data/optimised_parameters.csv`](data/optimised_parameters.csv) and loaded automatically by `run_fusion.m`.
+## Licence and citation
 
----
-
-## Results Summary
-
-Performance on 111 validation sites (see paper Table 3):
-
-| Method | AF–BA F1 | RMSE (K) | Precision | Recall | Runtime/scene (s) |
-|--------|----------|----------|-----------|--------|--------------------|
-| **KF** | **0.837** | 3.49 | 0.977 | 0.732 | 13.6 |
-| SIR | 0.826 | 3.25 | 0.976 | 0.717 | 15.2 |
-| EnKF | 0.642 | 1.54 | 0.678 | 0.609 | 26.4 |
-| 4D-Var | 0.648 | 8.48 | 0.544 | 0.801 | 37.4 |
-| DTC | 0.604 | 11.63 | 0.506 | 0.749 | 6.3 |
-
-Full results are in [`data/results/`](data/results/).
-
----
-
-## Output Format
-
-Each run produces a CSV file `fusion_output_{method}.csv` with columns:
-
-| Column | Description |
-|--------|-------------|
-| `Time` | Epoch timestamp (yyyy-MM-dd HH:mm:ss) |
-| `bgTemp` | Estimated background temperature (K) |
-| `himRAW` | Himawari-9 all-weather BT (K) |
-| `himMIR` | Himawari-9 cloud-free BT (K) |
-| `residual` | himRAW − bgTemp (K) |
-| `fireMask` | 1 if residual ≥ fire threshold, 0 otherwise |
-
-If plotting is enabled, two PNG figures are also saved: `timeseries_{method}.png` and `residual_{method}.png`.
-
----
-
-## Citation
-
-If you use this code in your research, please cite:
-
-```bibtex
-@article{trihantoro2026,
-  title   = {Fusing Multi-Sensor Brightness Temperatures with Spatio-Temporal-Spectral Weighting and Data Assimilation},
-  author  = {Trihantoro, Nur and Reinke, Karin J. and Jones, Simon D.},
-  journal = {Under - Review},
-  year    = {2026}
-}
-```
-
-## License
-
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+The code is under the [MIT License](LICENSE). Please cite the paper and this repository; `CITATION.cff` gives
+the citation.

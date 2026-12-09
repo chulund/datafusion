@@ -10,6 +10,7 @@ if isduration(time_diff)
     time_diff = abs(double(minutes(time_diff)));
 end
 
+time_diff = abs(time_diff);
 half_period = 12 * 60;  % 12 hours in minutes
 
 if time_diff >= half_period
